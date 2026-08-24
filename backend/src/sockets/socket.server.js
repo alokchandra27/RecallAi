@@ -4,6 +4,10 @@ const jwt = require("jsonwebtoken");
 const userModel = require("../models/user.model");
 const aiService = require("../services/ai.service");
 const messageModel = require("../models/message.model");
+const {
+  createVectorMemory,
+  queryVectorMemory,
+} = require("../services/vector.service");
 
 function initializeSocketServer(httpServer) {
   const io = new Server(httpServer, {});
@@ -40,16 +44,53 @@ function initializeSocketServer(httpServer) {
     socket.on("ai-message", async (messagePayload) => {
       console.log("Received ai-message event:", messagePayload);
 
-      await messageModel.create({
+      const message = await messageModel.create({
         user: socket.user._id,
         chat: messagePayload.chat,
         content: messagePayload.content,
         role: "user_input",
       });
 
-      const chatHistory = await messageModel.find({
-        chat: messagePayload.chat,
-      }).sort({ createdAt: -1 }).limit(10).lean().exec();
+      const vectors = await aiService.generateVectorAiResponse(
+        messagePayload.content,
+      );
+
+      await createVectorMemory({
+        vectors,
+        messageId: message._id.toString(),
+        metadata: {
+          userId: socket.user._id.toString(),
+          chatId: messagePayload.chat.toString(),
+          text: messagePayload.content,
+          name: socket.user.fullName.firstName + " " + socket.user.fullName.lastName,
+          email: socket.user.email,
+          createdAt: message.createdAt.toISOString(),
+          role: message.role,
+          
+        },
+      });
+
+      console.log("Generated vector embeddings:", vectors);
+
+      const queryResults = await queryVectorMemory({
+        queryVector: vectors,
+        limit: 3,
+        metadata: {},
+      });
+
+      console.log("Query results from vector memory:", queryResults);
+
+      const chatHistory = await messageModel
+        .find({
+          chat: messagePayload.chat,
+        })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean()
+        .exec();
+
+      console.log("CHAT HISTORY LENGTH:", chatHistory.length);
+      console.log("CHAT HISTORY:", chatHistory);
 
       // console.log(
       //   "chatHistory :",
@@ -70,10 +111,9 @@ function initializeSocketServer(httpServer) {
         const aiResponse = await aiService.generateAIResponse(
           chatHistory.map((item) => {
             return {
-              type: item.role,
-              content: [
+              role: item.role === "user_input" ? "user" : "model",
+              parts: [
                 {
-                  type: "text",
                   text: item.content,
                 },
               ],
@@ -82,13 +122,29 @@ function initializeSocketServer(httpServer) {
         );
         console.log("AI response generated:", aiResponse);
 
-        await messageModel.create({
+        const responseMessage = await messageModel.create({
           user: socket.user._id,
           chat: messagePayload.chat,
           content: aiResponse,
           role: "model_output",
         });
 
+        const responseVectors =
+          await aiService.generateVectorAiResponse(aiResponse);
+
+        await createVectorMemory({
+          vectors: responseVectors,
+          messageId: responseMessage._id.toString(),
+          metadata: {
+            userId: socket.user._id.toString(),
+            chatId: messagePayload.chat.toString(),
+            text: aiResponse,
+            name: socket.user.fullName.firstName + " " + socket.user.fullName.lastName,
+            email: socket.user.email,
+            createdAt: responseMessage.createdAt.toISOString(),
+            role: responseMessage.role,
+          },
+        });
         socket.emit("ai-response", {
           content: aiResponse,
           chat: messagePayload.chat,
