@@ -24,7 +24,9 @@ async function queryVectorMemory({ queryVector, limit = 5, metadata }) {
     vector: queryVector,
     topK: limit, //closest point chiaye hote h vector ke
     includeMetadata: true,
-    filter: metadata ? { metadata } : undefined,
+    filter: {
+      ...metadata,
+    },
   });
 
   return data.matches;

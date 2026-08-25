@@ -75,7 +75,10 @@ function initializeSocketServer(httpServer) {
       const queryResults = await queryVectorMemory({
         queryVector: vectors,
         limit: 3,
-        metadata: {},
+        metadata: {
+          userId: socket.user._id.toString(),
+
+        },
       });
 
       console.log("Query results from vector memory:", queryResults);
@@ -88,6 +91,8 @@ function initializeSocketServer(httpServer) {
         .limit(10)
         .lean()
         .exec();
+
+        chatHistory.reverse(); // Reverse the order to have the oldest message first
 
       console.log("CHAT HISTORY LENGTH:", chatHistory.length);
       console.log("CHAT HISTORY:", chatHistory);
@@ -107,9 +112,7 @@ function initializeSocketServer(httpServer) {
       //   }),
       // );
 
-      try {
-        const aiResponse = await aiService.generateAIResponse(
-          chatHistory.map((item) => {
+      const ShortTermMemory =   chatHistory.map((item) => {
             return {
               role: item.role === "user_input" ? "user" : "model",
               parts: [
@@ -118,9 +121,31 @@ function initializeSocketServer(httpServer) {
                 },
               ],
             };
-          }),
+          })
+
+          const LongTermMemory = [
+            {
+              role: "SYSTEM",
+              parts: [
+                { 
+                  text: `These are some previous messages from the chat, use them to generate a more relevant response.
+                  ${queryResults.map(item => item.metadata.text).join("\n")}`
+                },
+                
+              ]
+            }
+          ]
+      
+
+         console.log("ShortTermMemory:", [...ShortTermMemory]);
+          console.log("LongTermMemory:", [...LongTermMemory]);
+
+      try {
+        const aiResponse = await aiService.generateAIResponse(
+        [...LongTermMemory, ...ShortTermMemory]
         );
-        console.log("AI response generated:", aiResponse);
+        // console.log("AI response generated:", aiResponse);
+
 
         const responseMessage = await messageModel.create({
           user: socket.user._id,
