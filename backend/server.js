@@ -1,8 +1,9 @@
 require("dotenv").config();
 const app = require("./src/app");
 const connectDB = require("./src/db/db");
-const httpServer = require("http").createServer(app);
 const { initializeSocketServer } = require("./src/sockets/socket.server");
+const httpServer = require("http").createServer(app);
+
 
 connectDB();
 initializeSocketServer(httpServer);

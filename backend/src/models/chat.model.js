@@ -8,7 +8,7 @@ const chatSchema = new mongoose.Schema(
     },
     user: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "users",
+      ref: "user",
       required: true,
     },
     lastActivity: {
@@ -22,4 +22,6 @@ const chatSchema = new mongoose.Schema(
 );
 
 const chatModel = mongoose.model("chat", chatSchema);
+
+
 module.exports = chatModel;

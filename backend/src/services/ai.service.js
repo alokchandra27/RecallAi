@@ -8,19 +8,30 @@ async function generateAIResponse(historyContents) {
   try {
     console.log("AI INPUT:", JSON.stringify(historyContents, null, 2));
 
+    const systemInstruction = `
+      You are RecallAI, the AI assistant for this application.
+      Your name is RecallAI.
+      If the user asks who you are or what your name is, answer exactly: "I am RecallAI, your AI assistant."
+      Be concise, friendly, and professional.
+      Provide clear, specific, and helpful answers.
+      Avoid mentioning Gemini or any other model name.
+      Do not say you are an AI model from Google.
+    `;
+
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash",
-      contents: historyContents, 
+      contents: historyContents,
+      config: {
+        temperature: 0.7,
+        systemInstruction,
+      },
     });
 
     let outputText = "";
 
-
     if (response && response.text) {
       outputText = response.text;
-    } 
-
-    else if (response?.candidates?.[0]?.content?.parts?.[0]?.text) {
+    } else if (response?.candidates?.[0]?.content?.parts?.[0]?.text) {
       outputText = response.candidates[0].content.parts[0].text;
     }
 
@@ -46,14 +57,13 @@ async function generateVectorAiResponse(content) {
         outputDimensionality: 768,
       },
     });
-    
 
     if (response?.embeddings?.[0]?.values) {
       return response.embeddings[0].values;
     } else if (response?.embedding?.values) {
       return response.embedding.values;
     }
-    
+
     throw new Error("Failed to generate vector embeddings");
   } catch (error) {
     console.error("Error generating vector AI response:", error);

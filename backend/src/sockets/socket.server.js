@@ -44,6 +44,7 @@ function initializeSocketServer(httpServer) {
     socket.on("ai-message", async (messagePayload) => {
       console.log("Received ai-message event:", messagePayload);
 
+      /*
       const message = await messageModel.create({
         user: socket.user._id,
         chat: messagePayload.chat,
@@ -54,6 +55,22 @@ function initializeSocketServer(httpServer) {
       const vectors = await aiService.generateVectorAiResponse(
         messagePayload.content,
       );
+
+      */
+
+      /* Optimization hori hais idhr isliye baki code commeNT HAI */
+
+      const [message, vectors] = await Promise.all([
+        messageModel.create({
+          user: socket.user._id,
+          chat: messagePayload.chat,
+          content: messagePayload.content,
+          role: "user_input",
+        }),
+        aiService.generateVectorAiResponse(messagePayload.content)
+      ]); //promise and all dono ko sth mn chlega and wait krega bs kiska kitna time lagega
+
+      
 
       await createVectorMemory({
         vectors,
@@ -70,7 +87,11 @@ function initializeSocketServer(httpServer) {
         },
       });
 
-      console.log("Generated vector embeddings:", vectors);
+    
+
+      // console.log("Generated vector embeddings:", vectors);
+
+      /*
 
       const queryResults = await queryVectorMemory({
         queryVector: vectors,
@@ -112,40 +133,63 @@ function initializeSocketServer(httpServer) {
       //   }),
       // );
 
-      const ShortTermMemory =   chatHistory.map((item) => {
-            return {
-              role: item.role === "user_input" ? "user" : "model",
-              parts: [
-                {
-                  text: item.content,
-                },
-              ],
-            };
+
+      */
+
+      const [queryResults, chatHistory] = await Promise.all([
+        queryVectorMemory({
+          queryVector: vectors,
+          limit: 3,
+          metadata: {
+            userId: socket.user._id.toString(),
+          },
+        }),
+        messageModel
+          .find({
+            chat: messagePayload.chat,
           })
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean()
+          .exec(),
+      ]);
 
-          const LongTermMemory = [
+      chatHistory.reverse(); // Reverse the order to have the oldest message first
+
+      const ShortTermMemory = chatHistory.map((item) => {
+        return {
+          role: item.role === "user_input" ? "user" : "model",
+          parts: [
             {
-              role: "SYSTEM",
-              parts: [
-                { 
-                  text: `These are some previous messages from the chat, use them to generate a more relevant response.
-                  ${queryResults.map(item => item.metadata.text).join("\n")}`
-                },
-                
-              ]
-            }
-          ]
-      
+              text: item.content,
+            },
+          ],
+        };
+      });
 
-         console.log("ShortTermMemory:", [...ShortTermMemory]);
-          console.log("LongTermMemory:", [...LongTermMemory]);
+      const LongTermMemory = [
+        {
+          role: "SYSTEM",
+          parts: [
+            {
+              text: `These are some previous messages from the chat, use them to generate a more relevant response.
+                  ${queryResults.map((item) => item.metadata.text).join("\n")}`,
+            },
+          ],
+        },
+      ];
+
+      //  console.log("ShortTermMemory:", [...ShortTermMemory]);
+      //   console.log("LongTermMemory:", [...LongTermMemory]);
 
       try {
-        const aiResponse = await aiService.generateAIResponse(
-        [...LongTermMemory, ...ShortTermMemory]
-        );
+        const aiResponse = await aiService.generateAIResponse([
+          ...LongTermMemory,
+          ...ShortTermMemory,
+        ]);
         // console.log("AI response generated:", aiResponse);
 
+        /*
 
         const responseMessage = await messageModel.create({
           user: socket.user._id,
@@ -157,6 +201,27 @@ function initializeSocketServer(httpServer) {
         const responseVectors =
           await aiService.generateVectorAiResponse(aiResponse);
 
+
+          */
+
+      
+        socket.emit("ai-response", {
+          content: aiResponse,
+          chat: messagePayload.chat,
+        });
+
+            const [responseMessage, responseVectors] = await Promise.all([
+          messageModel.create({
+            user: socket.user._id,
+            chat: messagePayload.chat,
+            content: aiResponse,
+            role: "model_output",
+          }),
+          aiService.generateVectorAiResponse(aiResponse),
+        ]);
+
+        
+
         await createVectorMemory({
           vectors: responseVectors,
           messageId: responseMessage._id.toString(),
@@ -164,16 +229,17 @@ function initializeSocketServer(httpServer) {
             userId: socket.user._id.toString(),
             chatId: messagePayload.chat.toString(),
             text: aiResponse,
-            name: socket.user.fullName.firstName + " " + socket.user.fullName.lastName,
+            name:
+              socket.user.fullName.firstName +
+              " " +
+              socket.user.fullName.lastName,
             email: socket.user.email,
             createdAt: responseMessage.createdAt.toISOString(),
             role: responseMessage.role,
           },
         });
-        socket.emit("ai-response", {
-          content: aiResponse,
-          chat: messagePayload.chat,
-        });
+
+
       } catch (error) {
         console.error("Error generating AI response:", error);
         socket.emit("ai-response-error", {
