@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light;
+  --bg-page: #edf3ff;
+  --bg-page-accent: #dfe9ff;
+  --bg-surface: rgba(255, 255, 255, 0.72);
+  --bg-surface-strong: #ffffff;
+  --bg-input: rgba(255, 255, 255, 0.9);
+  --bg-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --bg-primary-soft: rgba(79, 70, 229, 0.12);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-soft: rgba(148, 163, 184, 0.35);
+  --shadow-soft: 0 20px 45px rgba(15, 23, 42, 0.12);
+  --shadow-card: 0 10px 25px rgba(79, 70, 229, 0.08);
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --success: #10b981;
+  --ring: rgba(79, 70, 229, 0.2);
+  --focus: #4f46e5;
+}
+
+body[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-page: #0b1020;
+  --bg-page-accent: #1e293b;
+  --bg-surface: rgba(15, 23, 42, 0.82);
+  --bg-surface-strong: #111827;
+  --bg-input: rgba(15, 23, 42, 0.9);
+  --bg-primary: linear-gradient(135deg, #818cf8 0%, #a78bfa 100%);
+  --bg-primary-soft: rgba(129, 140, 248, 0.14);
+  --text-primary: #e2e8f0;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-soft: rgba(148, 163, 184, 0.2);
+  --shadow-soft: 0 24px 56px rgba(2, 6, 23, 0.52);
+  --shadow-card: 0 10px 25px rgba(15, 23, 42, 0.4);
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --success: #34d399;
+  --ring: rgba(129, 140, 248, 0.26);
+  --focus: #c4b5fd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(body[data-theme='light']) {
+    color-scheme: dark;
+    --bg-page: #0b1020;
+    --bg-page-accent: #1e293b;
+    --bg-surface: rgba(15, 23, 42, 0.82);
+    --bg-surface-strong: #111827;
+    --bg-input: rgba(15, 23, 42, 0.9);
+    --bg-primary: linear-gradient(135deg, #818cf8 0%, #a78bfa 100%);
+    --bg-primary-soft: rgba(129, 140, 248, 0.14);
+    --text-primary: #e2e8f0;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --border-soft: rgba(148, 163, 184, 0.2);
+    --shadow-soft: 0 24px 56px rgba(2, 6, 23, 0.52);
+    --shadow-card: 0 10px 25px rgba(15, 23, 42, 0.4);
+    --primary: #818cf8;
+    --primary-hover: #a5b4fc;
+    --success: #34d399;
+    --ring: rgba(129, 140, 248, 0.26);
+    --focus: #c4b5fd;
+  }
+}
