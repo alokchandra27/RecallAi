@@ -4,6 +4,12 @@ import ThemeToggle from '../components/ThemeToggle.jsx'
 
 const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false)
+  const [formData, setFormData] = useState({
+    email: '',
+    firstName: '',
+    lastName: '',
+    password: '',
+  })
 
   return (
     <div className="auth-page">
