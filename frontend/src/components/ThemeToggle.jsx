@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react'
 
-const getInitialTheme = () => {
-  const savedTheme = localStorage.getItem('theme')
-
-  if (savedTheme === 'dark' || savedTheme === 'light') {
-    return savedTheme
-  }
-
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
+const getSystemTheme = () =>
+  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 const ThemeToggle = () => {
-  const [theme, setTheme] = useState(getInitialTheme)
+  const [theme, setTheme] = useState(getSystemTheme)
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+    const handleSystemThemeChange = () => {
+      setTheme(getSystemTheme())
+    }
+
+    handleSystemThemeChange()
+    mediaQuery.addEventListener('change', handleSystemThemeChange)
+
+    return () => {
+      mediaQuery.removeEventListener('change', handleSystemThemeChange)
+    }
+  }, [])
 
   useEffect(() => {
     document.body.dataset.theme = theme

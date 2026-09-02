@@ -1,13 +1,52 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle.jsx'
+import API from '../api/AxiosConfig'
+import { toast } from 'react-toastify'
+import { useNavigate } from 'react-router-dom'
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
 
+  const navigate = useNavigate()
+  
+  const submitHandler = (e) => {
+    e.preventDefault()
+    const formData = new FormData(e.target)
+    const data = Object.fromEntries(formData.entries())
+    console.log("Form data submitted:", data)
+
+    if (!data.email || !data.password) {
+      alert("Please fill in all required fields.")
+      return
+    }
+
+    handelAuth(data)
+  }
+
+  const handelAuth = async (data) => {
+    try {
+      console.log("Sending data...", data);
+      const response = await API.post("/auth/login", data);
+      console.log("API response full:", response);
+      console.log("API response data:", response?.data);
+      toast.success("Logged in successfully!");
+      navigate("/"); 
+    } catch (error) {
+      console.error("Complete Error Object:", error);
+
+      if (error.response) {
+        console.log("Server Error Data:", error.response.data);
+        console.log("Server Error Status:", error.response.status);
+        alert(error.response.data?.message || "Login failed!");
+      }
+    }
+  }
+
+
+
+
   return (
     <div className="auth-page">
-      <ThemeToggle />
       <div className="auth-shell">
         <aside className="auth-visual" aria-label="Recall AI overview">
           <div className="auth-visual__content">
@@ -35,7 +74,9 @@ const LoginPage = () => {
             <p>Access your workspace and your saved memory threads.</p>
           </div>
 
-          <form className="auth-form">
+          <form
+          onSubmit={submitHandler}
+          className="auth-form">
             <div className="field-group">
               <label htmlFor="login-email">Email</label>
               <input

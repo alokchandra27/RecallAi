@@ -1,19 +1,73 @@
-import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
-import ThemeToggle from '../components/ThemeToggle.jsx'
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
+import API from "../api/AxiosConfig";
+import { useNavigate } from "react-router-dom";
 
 const RegisterPage = () => {
-  const [showPassword, setShowPassword] = useState(false)
-  const [formData, setFormData] = useState({
-    email: '',
-    firstName: '',
-    lastName: '',
-    password: '',
-  })
+  const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+
+  const submitHandler = (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target)
+    const data = Object.fromEntries(formData.entries())
+    console.log("Form data submitted:", data)
+
+    if (!data.email || !data.firstname || !data.lastname || !data.password) {
+     toast.error("Please fill in all required fields.")
+      return
+    }
+
+    const formattedData = {
+      email: data.email,
+      fullName: {
+        firstName: data.firstname,
+        lastName: data.lastname,
+      },
+      password: data.password,
+    };
+
+    handelAuth(formattedData)
+  }
+
+ const handelAuth = async (formattedData) => {
+  try {
+
+    console.log("Sending data...", formattedData); 
+    
+    const response = await API.post("/auth/register", formattedData);
+    
+
+    console.log("API response full:", response);
+    console.log("API response data:", response?.data);
+    toast.success("Account created successfully!");
+    navigate("/login");
+
+  } catch (error) {
+
+    console.error("Complete Error Object:", error);
+    
+    if (error.response) {
+
+      console.log("Server Error Data:", error.response.data);
+      console.log("Server Error Status:", error.response.status);
+      toast.error(error.response.data?.message || "Registration failed!");
+    } else if (error.request) {
+
+      console.log("No response received:", error.request);
+      toast.error("Backend server is not responding. Check your backend port!");
+    } else {
+
+      console.log("Axios setup error:", error.message);
+    }
+  }
+};
+
 
   return (
     <div className="auth-page">
-      <ThemeToggle />
       <div className="auth-shell">
         <aside className="auth-visual" aria-label="Recall AI overview">
           <div className="auth-visual__content">
@@ -23,7 +77,8 @@ const RegisterPage = () => {
               <h1>Build your second brain.</h1>
             </div>
             <p>
-              Create your account to save notes, keep track of ideas, and revisit important information anytime.
+              Create your account to save notes, keep track of ideas, and
+              revisit important information anytime.
             </p>
             <ul className="feature-list">
               <li>Organized thought capture</li>
@@ -38,10 +93,15 @@ const RegisterPage = () => {
             <span className="brand-badge">Recall AI</span>
             <span className="auth-kicker">Create account</span>
             <h1>Register</h1>
-            <p>Set up your profile to start capturing and retrieving what matters.</p>
+            <p>
+              Set up your profile to start capturing and retrieving what
+              matters.
+            </p>
           </div>
 
-          <form className="auth-form">
+          <form
+          onSubmit={submitHandler}
+          className="auth-form">
             <div className="field-group">
               <label htmlFor="register-email">Email</label>
               <input
@@ -80,7 +140,7 @@ const RegisterPage = () => {
               <div className="password-field">
                 <input
                   id="register-password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   name="password"
                   placeholder="Create a strong password"
                   autoComplete="new-password"
@@ -88,7 +148,7 @@ const RegisterPage = () => {
                 <button
                   type="button"
                   className="password-toggle"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword((prev) => !prev)}
                 >
                   {showPassword ? (
@@ -107,7 +167,9 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            <button type="submit" className="primary-button">Create account</button>
+            <button type="submit" className="primary-button">
+              Create account
+            </button>
           </form>
 
           <div className="auth-footer">
@@ -116,7 +178,7 @@ const RegisterPage = () => {
         </section>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default RegisterPage
+export default RegisterPage;
