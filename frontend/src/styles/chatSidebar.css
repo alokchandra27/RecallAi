@@ -1,0 +1,19 @@
+.chat-sidebar { position: fixed; z-index: 5; inset: 4.5rem auto 0 0; width: min(86vw, 19rem); padding: 1.25rem 1rem; border-right: 1px solid var(--border-soft); background: var(--bg-surface-strong); transform: translateX(-100%); transition: transform .25s ease; }
+.chat-sidebar.is-open { transform: translateX(0); box-shadow: var(--shadow-soft); }
+.sidebar-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.25rem; }
+.sidebar-heading h1 { margin-top: .25rem; font-family: Georgia, serif; font-size: 1.45rem; }
+.eyebrow { color: var(--primary); font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.close-button { display: block; font-size: 1.75rem; line-height: 1; }
+.new-chat-button { width: 100%; padding: .75rem 1rem; border: 1px solid var(--primary); border-radius: .65rem; background: var(--bg-primary-soft); color: var(--primary); font-weight: 800; cursor: pointer; text-align: left; }
+.new-chat-button:focus-visible, .chat-history-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.new-chat-button span { margin-right: .5rem; font-size: 1.2rem; }
+.chat-list { display: grid; gap: .4rem; margin-top: 2rem; }
+.chat-history-item { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .75rem .6rem; border: 1px solid transparent; border-radius: .6rem; background: transparent; color: var(--text-secondary); cursor: pointer; text-align: left; }
+.chat-history-item:hover, .chat-history-item.is-active { border-color: var(--border-soft); background: var(--bg-primary-soft); color: var(--text-primary); }
+.chat-history-icon { color: var(--primary); font-size: 1.1rem; }
+.chat-history-copy, .sidebar-footer span:last-child { min-width: 0; display: grid; gap: .15rem; }
+.chat-history-copy strong, .sidebar-footer strong { overflow: hidden; font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
+.chat-history-copy small, .sidebar-footer small { color: var(--text-muted); font-size: .7rem; }
+.sidebar-footer { position: absolute; right: 1rem; bottom: 1.5rem; left: 1rem; display: flex; align-items: center; gap: .7rem; padding-top: 1rem; border-top: 1px solid var(--border-soft); }
+.avatar { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--bg-primary); color: white; font-size: .8rem; font-weight: 800; }
+@media (min-width: 700px) { .chat-sidebar { position: relative; inset: auto; width: 18rem; transform: none; box-shadow: none; }.close-button { display: none; } }

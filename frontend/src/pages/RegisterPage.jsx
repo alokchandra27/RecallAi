@@ -11,13 +11,13 @@ const RegisterPage = () => {
   const submitHandler = (e) => {
     e.preventDefault();
 
-    const formData = new FormData(e.target)
-    const data = Object.fromEntries(formData.entries())
-    console.log("Form data submitted:", data)
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+    console.log("Form data submitted:", data);
 
     if (!data.email || !data.firstname || !data.lastname || !data.password) {
-     toast.error("Please fill in all required fields.")
-      return
+      toast.error("Please fill in all required fields.");
+      return;
     }
 
     const formattedData = {
@@ -29,42 +29,37 @@ const RegisterPage = () => {
       password: data.password,
     };
 
-    handelAuth(formattedData)
-  }
+    handelAuth(formattedData);
+  };
 
- const handelAuth = async (formattedData) => {
-  try {
+  const handelAuth = async (formattedData) => {
+    try {
+      console.log("Sending data...", formattedData);
 
-    console.log("Sending data...", formattedData); 
-    
-    const response = await API.post("/auth/register", formattedData);
-    
+      const response = await API.post("/auth/register", formattedData);
 
-    console.log("API response full:", response);
-    console.log("API response data:", response?.data);
-    toast.success("Account created successfully!");
-    navigate("/login");
+      console.log("API response full:", response);
+      console.log("API response data:", response?.data);
 
-  } catch (error) {
+      toast.success("Account created successfully!");
+      navigate("/login");
+    } catch (error) {
+      console.error("Complete Error Object:", error);
 
-    console.error("Complete Error Object:", error);
-    
-    if (error.response) {
-
-      console.log("Server Error Data:", error.response.data);
-      console.log("Server Error Status:", error.response.status);
-      toast.error(error.response.data?.message || "Registration failed!");
-    } else if (error.request) {
-
-      console.log("No response received:", error.request);
-      toast.error("Backend server is not responding. Check your backend port!");
-    } else {
-
-      console.log("Axios setup error:", error.message);
+      if (error.response) {
+        console.log("Server Error Data:", error.response.data);
+        console.log("Server Error Status:", error.response.status);
+        toast.error(error.response.data?.message || "Registration failed!");
+      } else if (error.request) {
+        console.log("No response received:", error.request);
+        toast.error(
+          "Backend server is not responding. Check your backend port!",
+        );
+      } else {
+        console.log("Axios setup error:", error.message);
+      }
     }
-  }
-};
-
+  };
 
   return (
     <div className="auth-page">
@@ -99,9 +94,7 @@ const RegisterPage = () => {
             </p>
           </div>
 
-          <form
-          onSubmit={submitHandler}
-          className="auth-form">
+          <form onSubmit={submitHandler} className="auth-form">
             <div className="field-group">
               <label htmlFor="register-email">Email</label>
               <input

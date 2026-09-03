@@ -8,12 +8,16 @@ const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
 
   const navigate = useNavigate()
+
+  
   
   const submitHandler = (e) => {
     e.preventDefault()
     const formData = new FormData(e.target)
     const data = Object.fromEntries(formData.entries())
     console.log("Form data submitted:", data)
+
+      data.remember = data.remember === "true"; 
 
     if (!data.email || !data.password) {
       alert("Please fill in all required fields.")
@@ -25,10 +29,16 @@ const LoginPage = () => {
 
   const handelAuth = async (data) => {
     try {
-      console.log("Sending data...", data);
       const response = await API.post("/auth/login", data);
-      console.log("API response full:", response);
-      console.log("API response data:", response?.data);
+      console.log("API response data:", response?.data)
+
+      const storage = data.remember ? localStorage : sessionStorage;
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+      storage.setItem("token", response.data.token);
+      storage.setItem("user", JSON.stringify(response.data.user));
       toast.success("Logged in successfully!");
       navigate("/"); 
     } catch (error) {
@@ -85,6 +95,7 @@ const LoginPage = () => {
                 name="email"
                 placeholder="you@example.com"
                 autoComplete="email"
+                required
               />
             </div>
 
@@ -97,6 +108,7 @@ const LoginPage = () => {
                   name="password"
                   placeholder="Enter your password"
                   autoComplete="current-password"
+                  required
                 />
                 <button
                   type="button"
@@ -122,7 +134,7 @@ const LoginPage = () => {
 
             <div className="auth-row">
               <label className="checkbox">
-                <input type="checkbox" name="remember" />
+                <input type="checkbox" name="remember" value="true"/>
                 <span>Remember me</span>
               </label>
               <a href="#">Forgot password?</a>

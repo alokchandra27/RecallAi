@@ -1,0 +1,20 @@
+.conversation { width: min(100%, 48rem); flex: 1; margin: 0 auto; padding: 2.5rem 1rem 8rem; }
+.conversation-intro { margin-bottom: 2.5rem; }
+.intro-icon { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; margin-bottom: 1.25rem; border-radius: .75rem; background: var(--bg-primary-soft); color: var(--primary); font-size: 1.3rem; }
+.conversation-intro h2 { margin: .45rem 0 .5rem; font-family: Georgia, serif; font-size: clamp(2rem, 8vw, 3.1rem); line-height: 1.05; letter-spacing: 0; }
+.conversation-intro p { max-width: 30rem; color: var(--text-secondary); }
+.messages { display: grid; gap: 1.5rem; }
+.message { display: flex; gap: .7rem; max-width: 90%; animation: message-in .3s ease both; }
+.message--user { justify-self: end; flex-direction: row-reverse; }
+.message-avatar { display: grid; flex: 0 0 2rem; place-items: center; width: 2rem; height: 2rem; border-radius: .6rem; background: var(--bg-primary); color: white; font-size: .75rem; font-weight: 800; }
+.message-body { display: grid; gap: .3rem; }
+.message-body p { padding: .85rem 1rem; border: 1px solid var(--border-soft); border-radius: .2rem 1rem 1rem 1rem; background: var(--bg-surface); color: var(--text-secondary); }
+.message--user .message-body p { border-radius: 1rem .2rem 1rem 1rem; background: var(--primary); color: white; }
+.message-body time { padding: 0 .25rem; color: var(--text-muted); font-size: .68rem; }
+.message--user time { text-align: right; }
+.thinking { display: flex; align-items: center; gap: .25rem; min-height: 2.5rem; padding: 0 .5rem; }
+.thinking i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--primary); animation: pulse 1s infinite alternate; }
+.thinking i:nth-child(2) { animation-delay: .2s; }.thinking i:nth-child(3) { animation-delay: .4s; }
+@keyframes message-in { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse { to { opacity: .25; transform: translateY(-.15rem); } }
+@media (min-width: 700px) { .conversation { padding: 4rem 2rem 8rem; }.message { max-width: 75%; } }
