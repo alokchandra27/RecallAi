@@ -9,8 +9,17 @@ const {
   queryVectorMemory,
 } = require("../services/vector.service");
 
+
 function initializeSocketServer(httpServer) {
-  const io = new Server(httpServer, {});
+  const io = new Server(httpServer, {
+    cors: {
+      origin: [
+        "http://localhost:5173",
+      ],
+      allowedHeaders: ["Authorization", "Content-Type"],
+      credentials: true,
+    },
+  });
 
   io.use(async (socket, next) => {
     const cookies = cookie.parse(socket.handshake.headers?.cookie || "");
@@ -32,6 +41,7 @@ function initializeSocketServer(httpServer) {
       return next(new Error("Authentication error: Invalid token"));
     }
   });
+
 
   io.on("connection", (socket) => {
     // console.log("Authenticated user:", socket.user);

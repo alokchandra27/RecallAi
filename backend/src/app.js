@@ -7,11 +7,23 @@ const chatRoutes = require("./routes/chat.routes");
 
 const app = express();
 app.use(cookieParser());
-app.use(cors({
-  origin: "http://localhost:5173", 
-  credentials: true, 
-}));
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  // "https://prompt-vault-xi-umber.vercel.app" 
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // Postman ya server-to-server requests ke liye jinka origin nahi hota
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) === -1) {
+      return callback(new Error('CORS policy violation: This origin is not allowed.'), false);
+    }
+    return callback(null, true);
+  },
+  credentials: true,
+}))
 
 app.use(express.json());
 
