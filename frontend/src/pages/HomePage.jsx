@@ -59,7 +59,9 @@ const HomePage = () => {
 
     if (!content || isThinking) return;
 
-    socket?.emit("ai-message", { content, chatId: activeChat });
+    socket?.emit("ai-message", { chat: activeChat, content });
+
+    console.log("Message sent to socket:", { chat: activeChat, content });
 
     setMessages((currentMessages) => [
       ...currentMessages,
@@ -128,6 +130,7 @@ const HomePage = () => {
       title: response.data.chat.title,
       date: getTime(),
     };
+    console.log("New chat created:", newChat);
     setChats((currentChats) => [newChat, ...currentChats]);
     setActiveChat(newChat.id);
     setMessages(initialMessages);
@@ -154,7 +157,7 @@ const HomePage = () => {
     });
 
     // 2. Chats Fetch karne ki API call
-       // 2. Chats Fetch karne ki API call
+    // 2. Chats Fetch karne ki API call
     const fetchChats = async () => {
       try {
         const res = await API.get("/chat");
@@ -167,7 +170,7 @@ const HomePage = () => {
             title: chat.title,
             date: getTime(),
           }));
-          
+
           setChats(formattedChats);
 
           // ✨ FIXED: Agar list mein chats hain, toh pehli wali ko active set kar do
@@ -177,7 +180,6 @@ const HomePage = () => {
         console.error("Error fetching chats:", error);
       }
     };
-
 
     fetchChats();
 

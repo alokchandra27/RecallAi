@@ -10,7 +10,6 @@ app.use(cookieParser());
 
 const allowedOrigins = [
   "http://localhost:5173",
-  // "https://prompt-vault-xi-umber.vercel.app" 
 ];
 
 app.use(cors({

@@ -1,36 +1,27 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import API from '../api/AxiosConfig'
 import { toast } from 'react-toastify'
 import { useNavigate } from 'react-router-dom'
+import ThemeToggle from '../components/ThemeToggle'
 
 const LoginPage = () => {
   const [showPassword, setShowPassword] = useState(false)
-
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const navigate = useNavigate()
 
-  
-  
   const submitHandler = (e) => {
     e.preventDefault()
     const formData = new FormData(e.target)
     const data = Object.fromEntries(formData.entries())
-    console.log("Form data submitted:", data)
-
-      data.remember = data.remember === "true"; 
-
-    if (!data.email || !data.password) {
-      alert("Please fill in all required fields.")
-      return
-    }
-
+    data.remember = data.remember === 'true'
     handelAuth(data)
   }
 
   const handelAuth = async (data) => {
+    setIsSubmitting(true)
     try {
       const response = await API.post("/auth/login", data);
-      console.log("API response data:", response?.data)
 
       const storage = data.remember ? localStorage : sessionStorage;
       localStorage.removeItem("token");
@@ -42,21 +33,20 @@ const LoginPage = () => {
       toast.success("Logged in successfully!");
       navigate("/"); 
     } catch (error) {
-      console.error("Complete Error Object:", error);
-
-      if (error.response) {
-        console.log("Server Error Data:", error.response.data);
-        console.log("Server Error Status:", error.response.status);
-        alert(error.response.data?.message || "Login failed!");
-      }
+      toast.error(
+        error.response?.data?.message ||
+          (error.request
+            ? 'Could not reach the server. Please try again.'
+            : 'Login failed. Please try again.'),
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
-
-
-
   return (
     <div className="auth-page">
+      <ThemeToggle />
       <div className="auth-shell">
         <aside className="auth-visual" aria-label="Recall AI overview">
           <div className="auth-visual__content">
@@ -96,6 +86,7 @@ const LoginPage = () => {
                 placeholder="you@example.com"
                 autoComplete="email"
                 required
+                disabled={isSubmitting}
               />
             </div>
 
@@ -109,6 +100,7 @@ const LoginPage = () => {
                   placeholder="Enter your password"
                   autoComplete="current-password"
                   required
+                  disabled={isSubmitting}
                 />
                 <button
                   type="button"
@@ -134,13 +126,15 @@ const LoginPage = () => {
 
             <div className="auth-row">
               <label className="checkbox">
-                <input type="checkbox" name="remember" value="true"/>
+                <input type="checkbox" name="remember" value="true" disabled={isSubmitting} />
                 <span>Remember me</span>
               </label>
-              <a href="#">Forgot password?</a>
+              <span className="auth-security-note">Your account is kept secure</span>
             </div>
 
-            <button type="submit" className="primary-button">Log in</button>
+            <button type="submit" className="primary-button" disabled={isSubmitting}>
+              {isSubmitting ? 'Signing in…' : 'Log in'}
+            </button>
           </form>
 
           <div className="auth-footer">

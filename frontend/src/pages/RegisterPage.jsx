@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
 import API from "../api/AxiosConfig";
 import { useNavigate } from "react-router-dom";
+import ThemeToggle from "../components/ThemeToggle";
 
 const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
 
   const submitHandler = (e) => {
@@ -13,10 +15,13 @@ const RegisterPage = () => {
 
     const formData = new FormData(e.target);
     const data = Object.fromEntries(formData.entries());
-    console.log("Form data submitted:", data);
-
     if (!data.email || !data.firstname || !data.lastname || !data.password) {
       toast.error("Please fill in all required fields.");
+      return;
+    }
+
+    if (data.password !== data.confirmPassword) {
+      toast.error("Passwords do not match.");
       return;
     }
 
@@ -33,36 +38,26 @@ const RegisterPage = () => {
   };
 
   const handelAuth = async (formattedData) => {
+    setIsSubmitting(true);
     try {
-      console.log("Sending data...", formattedData);
-
-      const response = await API.post("/auth/register", formattedData);
-
-      console.log("API response full:", response);
-      console.log("API response data:", response?.data);
-
+      await API.post("/auth/register", formattedData);
       toast.success("Account created successfully!");
       navigate("/login");
     } catch (error) {
-      console.error("Complete Error Object:", error);
-
-      if (error.response) {
-        console.log("Server Error Data:", error.response.data);
-        console.log("Server Error Status:", error.response.status);
-        toast.error(error.response.data?.message || "Registration failed!");
-      } else if (error.request) {
-        console.log("No response received:", error.request);
-        toast.error(
-          "Backend server is not responding. Check your backend port!",
-        );
-      } else {
-        console.log("Axios setup error:", error.message);
-      }
+      toast.error(
+        error.response?.data?.message ||
+          (error.request
+            ? "Could not reach the server. Please try again."
+            : "Registration failed. Please try again."),
+      );
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="auth-page">
+      <ThemeToggle />
       <div className="auth-shell">
         <aside className="auth-visual" aria-label="Recall AI overview">
           <div className="auth-visual__content">
@@ -103,29 +98,37 @@ const RegisterPage = () => {
                 name="email"
                 placeholder="you@example.com"
                 autoComplete="email"
+                required
+                disabled={isSubmitting}
               />
             </div>
 
-            <div className="field-group">
-              <label htmlFor="register-firstname">First name</label>
-              <input
-                id="register-firstname"
-                type="text"
-                name="firstname"
-                placeholder="Jane"
-                autoComplete="given-name"
-              />
-            </div>
+            <div className="auth-name-row">
+              <div className="field-group">
+                <label htmlFor="register-firstname">First name</label>
+                <input
+                  id="register-firstname"
+                  type="text"
+                  name="firstname"
+                  placeholder="Jane"
+                  autoComplete="given-name"
+                  required
+                  disabled={isSubmitting}
+                />
+              </div>
 
-            <div className="field-group">
-              <label htmlFor="register-lastname">Last name</label>
-              <input
-                id="register-lastname"
-                type="text"
-                name="lastname"
-                placeholder="Doe"
-                autoComplete="family-name"
-              />
+              <div className="field-group">
+                <label htmlFor="register-lastname">Last name</label>
+                <input
+                  id="register-lastname"
+                  type="text"
+                  name="lastname"
+                  placeholder="Doe"
+                  autoComplete="family-name"
+                  required
+                  disabled={isSubmitting}
+                />
+              </div>
             </div>
 
             <div className="field-group">
@@ -137,6 +140,8 @@ const RegisterPage = () => {
                   name="password"
                   placeholder="Create a strong password"
                   autoComplete="new-password"
+                  required
+                  disabled={isSubmitting}
                 />
                 <button
                   type="button"
@@ -160,8 +165,21 @@ const RegisterPage = () => {
               </div>
             </div>
 
-            <button type="submit" className="primary-button">
-              Create account
+            <div className="field-group">
+              <label htmlFor="register-confirm-password">Confirm password</label>
+              <input
+                id="register-confirm-password"
+                type={showPassword ? "text" : "password"}
+                name="confirmPassword"
+                placeholder="Enter your password again"
+                autoComplete="new-password"
+                required
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <button type="submit" className="primary-button" disabled={isSubmitting}>
+              {isSubmitting ? "Creating account..." : "Create account"}
             </button>
           </form>
 

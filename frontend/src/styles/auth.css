@@ -1,16 +1,17 @@
 .auth-page {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 5rem 1.25rem 1.5rem;
   background:
-    radial-gradient(circle at top left, rgba(79, 70, 229, 0.18), transparent 32%),
+    radial-gradient(ellipse at 12% 14%, var(--bg-primary-soft), transparent 38%),
     linear-gradient(135deg, var(--bg-page) 0%, var(--bg-page-accent) 100%);
 }
 
-.theme-toggle {
+.auth-page > .theme-toggle {
   position: absolute;
   top: 1.25rem;
   right: 1.25rem;
@@ -29,17 +30,17 @@
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
-.theme-toggle:hover {
+.auth-page > .theme-toggle:hover {
   transform: translateY(-1px);
 }
 
-.theme-toggle:focus-visible {
+.auth-page > .theme-toggle:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
 .auth-shell {
-  width: min(100%, 1080px);
+  width: min(100%, 1120px);
   display: grid;
   grid-template-columns: 1fr;
   gap: 1rem;
@@ -52,6 +53,7 @@
   background: var(--bg-surface);
   backdrop-filter: blur(12px);
   box-shadow: var(--shadow-card);
+  border-radius: 1.5rem;
 }
 
 .auth-visual {
@@ -60,8 +62,7 @@
 
 .auth-card {
   width: 100%;
-  border-radius: 1.5rem;
-  padding: 1.5rem;
+  padding: clamp(1.35rem, 4vw, 2.5rem);
 }
 
 .auth-card__header {
@@ -118,9 +119,16 @@
   gap: 1.1rem;
 }
 
+.auth-name-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
 .field-group {
   display: grid;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .field-group label {
@@ -137,6 +145,11 @@
   padding: 0.95rem 1rem;
   font-size: 1rem;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.field-group input:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .password-field {
@@ -220,11 +233,16 @@
   font-weight: 700;
 }
 
+.auth-security-note {
+  color: var(--text-muted);
+  text-align: right;
+}
+
 .primary-button {
   border: none;
   border-radius: 0.95rem;
   background: var(--bg-primary);
-  color: white;
+  color: #fff;
   padding: 0.95rem 1.1rem;
   font-size: 1rem;
   font-weight: 700;
@@ -241,6 +259,19 @@
   transform: translateY(0);
 }
 
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+  transform: none;
+}
+
+.primary-button:focus-visible,
+.auth-footer a:focus-visible,
+.auth-row a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
 .auth-footer {
   margin-top: 1.4rem;
   text-align: center;
@@ -248,9 +279,26 @@
 }
 
 .auth-visual {
-  border-radius: 1.5rem;
-  padding: 2rem;
-  background: linear-gradient(180deg, rgba(79, 70, 229, 0.12), rgba(79, 70, 229, 0.02));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 4rem);
+  background:
+    radial-gradient(circle at 85% 12%, var(--ring), transparent 34%),
+    linear-gradient(145deg, var(--bg-primary-soft), transparent 72%);
+}
+
+.auth-visual::after {
+  position: absolute;
+  z-index: -1;
+  right: -5rem;
+  bottom: -6rem;
+  width: 19rem;
+  height: 19rem;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2rem var(--bg-primary-soft), 0 0 0 4rem rgba(139, 124, 246, 0.04);
+  content: '';
 }
 
 .auth-visual__content {
@@ -270,7 +318,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.7rem 0.8rem;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--bg-surface);
   border: 1px solid var(--border-soft);
   border-radius: 0.9rem;
 }
@@ -290,7 +338,7 @@
 
 @media (min-width: 768px) {
   .auth-page {
-    padding: 2rem;
+    padding: 5rem 2rem 2rem;
   }
 
   .auth-shell {
@@ -305,7 +353,7 @@
   }
 
   .auth-card {
-    padding: 2rem;
+    padding: clamp(2rem, 4vw, 3rem);
   }
 }
 
@@ -314,8 +362,29 @@
     gap: 2rem;
   }
 
-  .auth-visual,
-  .auth-card {
+  .auth-visual {
     min-height: 640px;
+  }
+}
+
+@media (max-width: 420px) {
+  .auth-page {
+    padding-inline: 0.85rem;
+  }
+
+  .auth-card {
+    border-radius: 1.15rem;
+  }
+
+  .auth-name-row {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-row {
+    align-items: flex-start;
+  }
+
+  .auth-security-note {
+    max-width: 9rem;
   }
 }

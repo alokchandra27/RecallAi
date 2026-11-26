@@ -27,6 +27,12 @@ const ChatHeader = ({ onOpenSidebar, isMemoryOpen, onToggleMemory, onCloseMemory
           </div>
         )}
       </div>
+      <Link to="/login" className="auth-nav-link">
+        Log in
+      </Link>
+      <Link to="/register" className="auth-nav-link">
+        Register
+      </Link>
       <ThemeToggle />
     </div>
   </header>

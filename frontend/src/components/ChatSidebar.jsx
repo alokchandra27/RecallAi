@@ -33,7 +33,7 @@ const ChatSidebar = ({
           type="button"
           className={`chat-history-item ${activeChat === chat.id ? "is-active" : ""}`}
           key={chat.id}
-          onClick={() => onSelectChat(chat._id)}
+          onClick={() => onSelectChat(chat.id)}
         >
           <span className="chat-history-icon" aria-hidden="true">
             ↗

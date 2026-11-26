@@ -2,6 +2,9 @@
 .chat-brand { display: inline-flex; align-items: center; gap: .65rem; font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; }
 .brand-mark { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: .65rem; background: var(--bg-primary); color: white; font-weight: 800; }
 .header-actions { display: flex; align-items: center; gap: .75rem; }
+.auth-nav-link { display: inline-flex; align-items: center; color: var(--text-secondary); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.auth-nav-link:hover { color: var(--primary-hover); }
+.auth-nav-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .memory-status-wrap { position: relative; }
 .status-label { display: none; align-items: center; border: 0; color: var(--text-muted); background: transparent; font-size: .75rem; font-weight: 700; cursor: pointer; }
 .status-label:hover, .status-label.is-open { color: var(--text-primary); }
@@ -18,6 +21,9 @@
 .popover-actions .danger-action { color: #e68b9d; }
 .icon-button { border: 0; color: var(--text-secondary); background: transparent; cursor: pointer; font-size: 1.35rem; }
 .icon-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.chat-header .theme-toggle { position: static; flex: 0 0 auto; width: 2.4rem; height: 2.4rem; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--bg-surface); color: var(--text-primary); cursor: pointer; }
+.chat-header .theme-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .menu-button { display: block; }
 @keyframes popover-in { from { opacity: 0; transform: translateY(-.3rem); } to { opacity: 1; transform: translateY(0); } }
 @media (min-width: 700px) { .chat-header { padding: 0 1.5rem; }.status-label { display: flex; }.menu-button { display: none; } }
+@media (max-width: 420px) { .chat-header { padding-inline: .7rem; }.header-actions { gap: .45rem; }.auth-nav-link { font-size: .68rem; }.chat-brand { gap: .45rem; font-size: .92rem; }.brand-mark { width: 1.85rem; height: 1.85rem; }.chat-header .theme-toggle { width: 2.1rem; height: 2.1rem; } }
