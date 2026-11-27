@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 import ChatComposer from "../components/ChatComposer";
 import ChatHeader from "../components/ChatHeader";
 import ChatMessages from "../components/ChatMessages";
@@ -7,37 +9,26 @@ import ChatSidebar from "../components/ChatSidebar";
 import "../styles/homePage.css";
 import API from "../api/AxiosConfig";
 
-const initialChats = [
-  { id: 1, title: "Product launch notes", date: "Today" },
-  // { id: 2, title: "Research ideas for Q4", date: "Yesterday" },
-  // { id: 3, title: "Onboarding flow review", date: "Aug 28" },
-];
-
-const initialMessages = [
-  {
-    id: 1,
-    role: "assistant",
-    content:
-      "Hi, I’m Recall AI. Ask me anything about your work, ideas, or saved conversations.",
-    time: "09:41",
-  },
-];
-
-const getTime = () =>
-  new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" }).format(
-    new Date(),
-  );
+const getTime = (date = new Date()) =>
+  new Intl.DateTimeFormat("en", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(date));
 
 const HomePage = () => {
-  const [messages, setMessages] = useState(initialMessages);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
-  const [chats, setChats] = useState(initialChats);
+  const [chats, setChats] = useState([]);
   const [activeChat, setActiveChat] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const messagesEndRef = useRef(null);
-  const [socket, setSocket] = useState(null);
+  const socketRef = useRef(null);
+  const activeChatRef = useRef(activeChat);
+  const pendingChatRef = useRef(null);
+  const skipHistoryRef = useRef(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -51,143 +42,229 @@ const HomePage = () => {
     return () => window.removeEventListener("keydown", closeMemoryPopover);
   }, []);
 
-  const submitMessage = (event) => {
-    console.log("Submitting message:", input);
-    console.log("Active chat ID:", activeChat);
-    event.preventDefault();
-    const content = input.trim();
-
-    if (!content || isThinking) return;
-
-    socket?.emit("ai-message", { chat: activeChat, content });
-
-    console.log("Message sent to socket:", { chat: activeChat, content });
-
-    setMessages((currentMessages) => [
-      ...currentMessages,
-      { id: Date.now(), role: "user", content, time: getTime() },
-    ]);
-    setInput("");
-    setIsThinking(true);
-
-    window.setTimeout(() => {
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          content: `I’ve noted that down. I can help you explore “${content}” once your Recall AI memory is connected.\n\nBased on your previous conversations, this could be a useful thread to keep developing.`,
-          time: getTime(),
-        },
-      ]);
-      setIsThinking(false);
-    }, 700);
-  };
-
-  const retryResponse = () => {
-    const lastUserMessage = [...messages]
-      .reverse()
-      .find((message) => message.role === "user");
-    if (!lastUserMessage || isThinking) return;
-    setIsThinking(true);
-    window.setTimeout(() => {
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        {
-          id: Date.now(),
-          role: "assistant",
-          content: `Here’s another pass on “${lastUserMessage.content}”. I’m keeping the thread connected to your saved context.`,
-          time: getTime(),
-        },
-      ]);
-      setIsThinking(false);
-    }, 700);
-  };
-
-  const startNewChat = async () => {
-    console.log("Starting a new chat...");
-    let title = prompt(
-      "Enter a title for the new conversation:",
-      "Untitled conversation",
-    );
-    if (title === null) {
-      return;
-    }
-
-    const trimmedTitle = title.trim();
-    if (trimmedTitle === "") {
-      title = "Untitled conversation";
-    } else {
-      title = trimmedTitle;
-    }
-
-    const response = await API.post("/chat", { title });
-
-    console.log("Response from backend:", response.data);
-
-    const newChat = {
-      id: response.data.chat._id,
-      title: response.data.chat.title,
-      date: getTime(),
-    };
-    console.log("New chat created:", newChat);
-    setChats((currentChats) => [newChat, ...currentChats]);
-    setActiveChat(newChat.id);
-    setMessages(initialMessages);
-    setIsSidebarOpen(false);
-  };
-
-  // Sahi Socket.io Initialization aur API Fetching ka useEffect
   useEffect(() => {
-    // 1. Socket Connection Create karein
-    const tempSocket = io("http://localhost:3000", {
-      withCredentials: true, // Agar backend cors allow karta hai cookies ke sath
+    const token =
+      localStorage.getItem("token") || sessionStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return undefined;
+    }
+
+    const socketUrl = API.defaults.baseURL.replace(/\/api\/?$/, "");
+    const socket = io(socketUrl, { auth: { token } });
+    socketRef.current = socket;
+
+    socket.on("connect_error", (error) => {
+      console.error("Socket connection failed:", error.message);
+      toast.error(error.message || "Could not connect to Recall AI.");
     });
 
-    // Check karein ki socket connect ho raha hai aur events listen karein
-    tempSocket.on("connect", () => {
-      console.log("Connected to Socket Server with ID:", tempSocket.id);
-      setSocket(tempSocket);
+    socket.on("ai-response", (data) => {
+      if (String(data.chat) !== String(pendingChatRef.current)) return;
+
+      if (String(data.chat) === String(activeChatRef.current)) {
+        setMessages((currentMessages) => [
+          ...currentMessages,
+          {
+            id: data.messageId || `assistant-${Date.now()}`,
+            role: "assistant",
+            content: data.content,
+            time: getTime(data.createdAt),
+          },
+        ]);
+      }
+
+      pendingChatRef.current = null;
+      setIsThinking(false);
     });
 
-    // Naya message aane par handle karne ke liye (Example)
-    tempSocket.on("ai-response", (data) => {
-      console.log("Received AI Response:", data);
-      // Yahan aap messages state update kar sakte hain
+    socket.on("ai-response-error", (data) => {
+      if (String(data.chat) !== String(pendingChatRef.current)) return;
+
+      pendingChatRef.current = null;
+      setIsThinking(false);
+      toast.error(data.error || "Failed to get a response. Please try again.");
     });
 
-    // 2. Chats Fetch karne ki API call
-    // 2. Chats Fetch karne ki API call
     const fetchChats = async () => {
       try {
-        const res = await API.get("/chat");
-        console.log("Fetched chats from backend:", res.data);
+        const response = await API.get("/chat");
+        const formattedChats = response.data.chats.map((chat) => ({
+          id: chat._id,
+          title: chat.title,
+          date: getTime(chat.lastActivity || chat.updatedAt),
+        }));
 
-        if (res.data && res.data.chats && res.data.chats.length > 0) {
-          // Aapke backend se chats array map ho kar aa raha hai
-          const formattedChats = res.data.chats.map((chat) => ({
-            id: chat._id,
-            title: chat.title,
-            date: getTime(),
-          }));
-
-          setChats(formattedChats);
-
-          // ✨ FIXED: Agar list mein chats hain, toh pehli wali ko active set kar do
+        setChats(formattedChats);
+        if (formattedChats.length > 0) {
+          activeChatRef.current = formattedChats[0].id;
           setActiveChat(formattedChats[0].id);
         }
       } catch (error) {
-        console.error("Error fetching chats:", error);
+        if (error.response?.status === 401) {
+          navigate("/login");
+          return;
+        }
+        toast.error(
+          error.response?.data?.message || "Could not load your conversations.",
+        );
       }
     };
 
     fetchChats();
 
     return () => {
-      tempSocket.disconnect();
-      setSocket(null);
+      socket.disconnect();
+      socketRef.current = null;
     };
-  }, []);
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!activeChat) return undefined;
+
+    if (String(skipHistoryRef.current) === String(activeChat)) {
+      skipHistoryRef.current = null;
+      return undefined;
+    }
+
+    let isCurrent = true;
+
+    const fetchMessages = async () => {
+      try {
+        const response = await API.get(`/chat/${activeChat}/messages`);
+        if (!isCurrent) return;
+
+        setMessages(
+          response.data.messages.map((message) => ({
+            id: message._id,
+            role: message.role === "user_input" ? "user" : "assistant",
+            content: message.content,
+            time: getTime(message.createdAt),
+          })),
+        );
+      } catch (error) {
+        if (isCurrent) {
+          toast.error(
+            error.response?.data?.message || "Could not load this conversation.",
+          );
+        }
+      }
+    };
+
+    fetchMessages();
+    return () => {
+      isCurrent = false;
+    };
+  }, [activeChat]);
+
+  const sendMessage = async (content, { appendUser = true } = {}) => {
+    const trimmedContent = content.trim();
+    if (!trimmedContent || isThinking) return;
+
+    const socket = socketRef.current;
+    if (!socket?.connected) {
+      toast.error("Connecting to Recall AI. Please try again in a moment.");
+      return;
+    }
+
+    let chatId = activeChatRef.current;
+    if (!chatId) {
+      try {
+        const response = await API.post("/chat", {
+          title: trimmedContent.slice(0, 60),
+        });
+        const chat = response.data.chat;
+        chatId = chat._id;
+        activeChatRef.current = chatId;
+        skipHistoryRef.current = chatId;
+        setActiveChat(chatId);
+        setMessages([]);
+        setChats((currentChats) => [
+          {
+            id: chatId,
+            title: chat.title,
+            date: getTime(chat.lastActivity || chat.createdAt),
+          },
+          ...currentChats,
+        ]);
+      } catch (error) {
+        toast.error(
+          error.response?.data?.message || "Could not start a conversation.",
+        );
+        return;
+      }
+    }
+
+    if (appendUser) {
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        {
+          id: `user-${Date.now()}`,
+          role: "user",
+          content: trimmedContent,
+          time: getTime(),
+        },
+      ]);
+      setInput("");
+    }
+
+    pendingChatRef.current = chatId;
+    setIsThinking(true);
+    socket.emit("ai-message", { chat: chatId, content: trimmedContent });
+  };
+
+  const submitMessage = (event) => {
+    event.preventDefault();
+    sendMessage(input);
+  };
+
+  const retryResponse = () => {
+    const lastUserMessage = [...messages]
+      .reverse()
+      .find((message) => message.role === "user");
+    if (lastUserMessage) {
+      sendMessage(lastUserMessage.content, { appendUser: false });
+    }
+  };
+
+  const startNewChat = async () => {
+    const title = window.prompt(
+      "Enter a title for the new conversation:",
+      "Untitled conversation",
+    );
+    if (title === null) return;
+
+    try {
+      const response = await API.post("/chat", {
+        title: title.trim() || "Untitled conversation",
+      });
+      const chat = response.data.chat;
+      const newChat = {
+        id: chat._id,
+        title: chat.title,
+        date: getTime(chat.lastActivity || chat.createdAt),
+      };
+
+      setChats((currentChats) => [newChat, ...currentChats]);
+      activeChatRef.current = newChat.id;
+      skipHistoryRef.current = newChat.id;
+      setActiveChat(newChat.id);
+      setMessages([]);
+      setIsSidebarOpen(false);
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || "Could not create a conversation.",
+      );
+    }
+  };
+
+  const selectChat = (chatId) => {
+    activeChatRef.current = chatId;
+    setActiveChat(chatId);
+    setMessages([]);
+    setIsSidebarOpen(false);
+  };
 
   return (
     <div className="chat-app">
@@ -204,10 +281,7 @@ const HomePage = () => {
           activeChat={activeChat}
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
-          onSelectChat={(chatId) => {
-            setActiveChat(chatId);
-            setIsSidebarOpen(false);
-          }}
+          onSelectChat={selectChat}
           onNewChat={startNewChat}
         />
         {isSidebarOpen && (

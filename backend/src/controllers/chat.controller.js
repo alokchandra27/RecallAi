@@ -1,4 +1,5 @@
 const chatModel = require("../models/chat.model");
+const messageModel = require("../models/message.model");
 
 
 async function createChat(req, res) {
@@ -59,6 +60,40 @@ async function getAllChats(req, res) {
   });
 }
 
+async function getChatMessages(req, res) {
+  const user = req.user;
+
+  if (!user || !user._id) {
+    return res.status(401).json({ message: "Unauthorized. Please log in." });
+  }
+
+  const chat = await chatModel.findOne({
+    _id: req.params.chatId,
+    user: user._id,
+  });
+
+  if (!chat) {
+    return res.status(404).json({ message: "Conversation not found." });
+  }
+
+  const messages = await messageModel
+    .find({ chat: chat._id, user: user._id })
+    .sort({ createdAt: 1 })
+    .lean();
+
+  res.status(200).json({
+    message: "Messages retrieved successfully",
+    messages: messages.map((item) => ({
+      _id: item._id,
+      content: item.content,
+      role: item.role,
+      createdAt: item.createdAt,
+    })),
+  });
+}
+
 module.exports = {
-  createChat,getAllChats
+  createChat,
+  getAllChats,
+  getChatMessages,
 };

@@ -69,7 +69,32 @@ async function loginUser(req,res){
     })
 }
 
+async function getCurrentUser(req, res) {
+    const user = req.user;
+    console.log("Current user:", user); 
+
+    if (!user) {
+        return res.status(401).json({ message: "Unauthorized. Please log in." });
+    }
+
+    res.status(200).json({
+        message: "Current user retrieved successfully",
+        user: {
+            id: user._id,
+            fullName: user.fullName,
+            email: user.email
+        }
+    });
+}
+
+async function logoutUser(req, res) {
+    res.clearCookie("token");
+    res.status(200).json({message: "User logged out successfully"});
+}
+
 module.exports = {
     registerUser,
-    loginUser
+    loginUser,
+    getCurrentUser,
+    logoutUser
 }
