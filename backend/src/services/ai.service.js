@@ -5,47 +5,61 @@ import { GoogleGenAI } from "@google/genai";
 const ai = new GoogleGenAI({});
 
 async function generateAIResponse(historyContents) {
-  try {
-    console.log("AI INPUT:", JSON.stringify(historyContents, null, 2));
+  const models = ["gemini-3.5-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
-    const systemInstruction = `
-      You are RecallAI, the AI assistant for this application.
-      Your name is RecallAI.
-      If the user asks who you are or what your name is, answer exactly: "I am RecallAI, your AI assistant."
-      Be concise, friendly, and professional.
-      Provide clear, specific, and helpful answers.
-      Avoid mentioning Gemini or any other model name.
-      Do not say you are an AI model from Google.
-    `;
+  const systemInstruction = `
+    You are RecallAI, the AI assistant for this application.
+    Your name is RecallAI.
+    If the user asks who you are or what your name is, answer exactly: "I am RecallAI, your AI assistant."
+    Be concise, friendly, and professional.
+    Provide clear, specific, and helpful answers.
+    Avoid mentioning Gemini or any other model name.
+    Do not say you are an AI model from Google.
+  `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: historyContents,
-      config: {
-        temperature: 0.7,
-        systemInstruction,
-      },
-    });
+  console.log("AI INPUT:", JSON.stringify(historyContents, null, 2));
 
-    let outputText = "";
+  let lastError = null;
 
-    if (response && response.text) {
-      outputText = response.text;
-    } else if (response?.candidates?.[0]?.content?.parts?.[0]?.text) {
-      outputText = response.candidates[0].content.parts[0].text;
+  for (const modelName of models) {
+    try {
+      const response = await ai.models.generateContent({
+        model: modelName,
+        contents: historyContents,
+        config: {
+          temperature: 0.7,
+          systemInstruction,
+        },
+      });
+
+      let outputText = "";
+
+      if (response && response.text) {
+        outputText = response.text;
+      } else if (response?.candidates?.[0]?.content?.parts?.[0]?.text) {
+        outputText = response.candidates[0].content.parts[0].text;
+      }
+
+      console.log(`AI OUTPUT (${modelName}):`, outputText);
+
+      if (!outputText || outputText.trim() === "") {
+        throw new Error("AI generated an empty response");
+      }
+
+      return outputText;
+    } catch (error) {
+      lastError = error;
+      if (error.status === 503 || error.status === 429) {
+        console.warn(`Model ${modelName} busy (${error.status}), switching to fallback model...`);
+        continue;
+      }
+      console.error("Error generating AI response:", error);
+      throw error;
     }
-
-    console.log("AI OUTPUT:", outputText);
-
-    if (!outputText || outputText.trim() === "") {
-      throw new Error("AI generated an empty response");
-    }
-
-    return outputText;
-  } catch (error) {
-    console.error("Error generating AI response:", error);
-    throw error;
   }
+
+  console.error("All models failed:", lastError);
+  throw lastError;
 }
 
 async function generateVectorAiResponse(content) {
