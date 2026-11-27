@@ -13,7 +13,7 @@ const {
 function initializeSocketServer(httpServer) {
   const io = new Server(httpServer, {
     cors: {
-      origin: ["http://localhost:5173"],
+      origin: ["http://localhost:5173", "https://recall-ai-5m6t.vercel.app"],
       allowedHeaders: ["Authorization", "Content-Type"],
       credentials: true,
     },
