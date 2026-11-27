@@ -29,6 +29,7 @@ async function generateAIResponse(historyContents) {
         config: {
           temperature: 0.7,
           systemInstruction,
+          httpOptions: { timeout: 25000 },
         },
       });
 
@@ -46,6 +47,7 @@ async function generateAIResponse(historyContents) {
         throw new Error("AI generated an empty response");
       }
 
+        console.log(`AI OUTPUT (${modelName}):`, outputText);
       return outputText;
     } catch (error) {
       lastError = error;
