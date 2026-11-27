@@ -2,7 +2,7 @@ import axios from "axios";
 
 
 const API = axios.create({
-  baseURL: "http://localhost:3000/api", // Yahan meri api ki  backend ki base URL hai
+  baseURL: "https://recallai-yfp2.onrender.com/api", // Yahan meri api ki  backend ki base URL hai
   headers: {
     "Content-Type": "application/json",
   },

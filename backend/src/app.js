@@ -10,6 +10,7 @@ app.use(cookieParser());
 
 const allowedOrigins = [
   "http://localhost:5173",
+  "https://recall-ai-5m6t.vercel.app"
 ];
 
 app.use(cors({
